@@ -6,7 +6,6 @@ import '../types/repr.dart';
 import 'strftime.dart';
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 // Global built-ins map
 // Global registries
@@ -450,15 +449,21 @@ void _writeJson(
   } else if (v is JinjaInteger) {
     out.write(v.value);
   } else if (v is JinjaFloat) {
-    out.write(_formatDouble(v.value));
+    out.write(formatFloat(v.value, json: true));
   } else if (v is JinjaStringValue) {
     out.writeString(v.value, ensureAscii);
   } else if (v is JinjaList || v is JinjaTuple) {
     writeItems('[', ']', v.asList, writeValue);
   } else if (v is JinjaMap) {
-    final entries = v.items.entries
-        .map((e) => MapEntry(stringOf(e.key), e.value))
-        .toList();
+    final entries = v.items.entries.map((e) {
+      final key = e.key;
+      return MapEntry(
+        key is JinjaFloat
+            ? JinjaString.template(formatFloat(key.value, json: true))
+            : stringOf(key),
+        e.value,
+      );
+    }).toList();
     if (sortKeys) {
       entries.sort((a, b) => a.key.toString().compareTo(b.key.toString()));
     }
@@ -470,69 +475,6 @@ void _writeJson(
   } else {
     out.write('null');
   }
-}
-
-/// Formats [v] as C++ `std::ostream` does by default (`%g` with precision 6),
-/// which llama.cpp's `tojson` uses for floats.
-String _formatDouble(double v) {
-  if (v.isNaN) return 'nan';
-  if (v.isInfinite) return v > 0 ? 'inf' : '-inf';
-  final sign = v.isNegative ? '-' : '';
-  if (v == 0) return '${sign}0';
-
-  final bytes = ByteData(8)..setFloat64(0, v.abs());
-  final high = bytes.getUint32(0);
-  final biased = high >> 20;
-  var mantissa =
-      (BigInt.from(high & 0xfffff) << 32) | BigInt.from(bytes.getUint32(4));
-  var exp2 = -1074;
-  if (biased != 0) {
-    mantissa |= BigInt.one << 52;
-    exp2 = biased - 1075;
-  }
-  final num = exp2 >= 0 ? mantissa << exp2 : mantissa;
-  final den = exp2 >= 0 ? BigInt.one : BigInt.one << -exp2;
-
-  const precision = 6;
-  final ten = BigInt.from(10);
-  bool atLeastPowerOfTen(int e) =>
-      e >= 0 ? num >= den * ten.pow(e) : num * ten.pow(-e) >= den;
-  var exp10 = int.parse(v.abs().toStringAsExponential(0).split('e')[1]);
-  while (!atLeastPowerOfTen(exp10)) {
-    exp10--;
-  }
-  while (atLeastPowerOfTen(exp10 + 1)) {
-    exp10++;
-  }
-
-  final shift = precision - 1 - exp10;
-  final scaledNum = shift >= 0 ? num * ten.pow(shift) : num;
-  final scaledDen = shift >= 0 ? den : den * ten.pow(-shift);
-  var digits = scaledNum ~/ scaledDen;
-  final twiceRemainder = (scaledNum % scaledDen) * BigInt.two;
-  if (twiceRemainder > scaledDen ||
-      twiceRemainder == scaledDen && digits.isOdd) {
-    digits += BigInt.one;
-  }
-  if (digits == ten.pow(precision)) {
-    digits = ten.pow(precision - 1);
-    exp10++;
-  }
-
-  final d = digits.toString();
-  String withFraction(String whole, String fraction) {
-    final trimmed = fraction.replaceFirst(RegExp(r'0+$'), '');
-    return trimmed.isEmpty ? '$sign$whole' : '$sign$whole.$trimmed';
-  }
-
-  if (exp10 < -4 || exp10 >= precision) {
-    final e = exp10.abs().toString().padLeft(2, '0');
-    return '${withFraction(d[0], d.substring(1))}e${exp10 < 0 ? '-' : '+'}$e';
-  }
-  if (exp10 >= 0) {
-    return withFraction(d.substring(0, exp10 + 1), d.substring(exp10 + 1));
-  }
-  return withFraction('0', '${'0' * (-exp10 - 1)}$d');
 }
 
 JinjaValue _slice(List<JinjaValue> args, Map<String, JinjaValue> kwargs) {
