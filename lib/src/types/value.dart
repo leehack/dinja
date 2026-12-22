@@ -229,13 +229,7 @@ class JinjaFloat extends JinjaValue {
   int get hashCode => value.hashCode;
 
   @override
-  String toString() {
-    // Mimic Python/Jinja float formatting (remove trailing .0 if integer)
-    if (value == value.truncateToDouble()) {
-      return value.toStringAsFixed(1);
-    }
-    return value.toString();
-  }
+  String toString() => formatFloat(value);
 
   @override
   Object? toDart() => value;

@@ -1,6 +1,29 @@
 import 'jinja_string.dart';
 import 'value.dart';
 
+/// Formats a float like llama.cpp's Jinja engine, using Python's notation.
+String formatFloat(double value, {bool json = false}) {
+  if (value.isNaN) return json ? 'NaN' : 'nan';
+  if (value.isInfinite) {
+    final infinity = json ? 'Infinity' : 'inf';
+    return value.isNegative ? '-$infinity' : infinity;
+  }
+  if (value == 0) return value.isNegative ? '-0.0' : '0.0';
+
+  // Dart supplies the shortest round-trip digits. Python switches notation
+  // at different magnitudes and requires at least two exponent digits.
+  final magnitude = value.abs();
+  if (magnitude < 1e-4 || magnitude >= 1e16) {
+    final text = value.toStringAsExponential();
+    final exponent = text.indexOf('e') + 2;
+    return text.length - exponent == 1
+        ? '${text.substring(0, exponent)}0${text.substring(exponent)}'
+        : text;
+  }
+  final text = value.toString();
+  return text.contains('.') ? text : '$text.0';
+}
+
 /// Escapes [s] for the inside of a JSON string, as llama.cpp's
 /// `value_to_json` does: only `"`, `\` and control characters, plus every
 /// non-ASCII code unit when [ensureAscii] is true.

@@ -29,17 +29,21 @@ JinjaString stringOf(JinjaValue v) {
 /// string is; otherwise each character keeps the marking of its piece.
 JinjaString joinRaw(Iterable<JinjaString> pieces) {
   final parts = <JinjaStringPart>[];
-  for (final part in [for (final piece in pieces) ...rawOf(piece).parts]) {
-    if (part.val.isEmpty) continue;
-    if (parts.isNotEmpty && parts.last.isInput == part.isInput) {
-      parts.last = JinjaStringPart(parts.last.val + part.val, part.isInput);
-    } else {
-      parts.add(part);
+  final text = StringBuffer();
+  var isInput = false;
+  for (final piece in pieces) {
+    for (final part in rawOf(piece).parts) {
+      if (part.val.isEmpty) continue;
+      if (part.isInput != isInput && text.isNotEmpty) {
+        parts.add(JinjaStringPart(text.toString(), isInput));
+        text.clear();
+      }
+      isInput = part.isInput;
+      text.write(part.val);
     }
   }
-  if (!parts.any((p) => p.isInput)) {
-    return JinjaString.template(parts.map((p) => p.val).join());
-  }
+  if (text.isNotEmpty) parts.add(JinjaStringPart(text.toString(), isInput));
+  if (parts.isEmpty) return JinjaString.template('');
   return JinjaString(parts);
 }
 

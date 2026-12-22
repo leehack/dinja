@@ -89,6 +89,18 @@ Real templates come from the `chat_template` field of a model's `tokenizer_confi
 - **Web and Wasm.** Pure Dart, depending only on `meta`. The parser, runtime and llama.cpp tests also pass in Chrome, compiled to JavaScript and to Wasm.
 - **Used by [llamadart](https://pub.dev/packages/llamadart)**, a llama.cpp runtime for Dart and Flutter, to render chat templates.
 
+## Float output
+
+Templates use shortest round-trip float digits, matching llama.cpp v1.2.0.
+`tojson` writes `NaN`, `Infinity` and `-Infinity` for non-finite floats, as
+Python's `json.dumps` does. These tokens are outside standard JSON.
+
+When Dart compiles to JavaScript, a whole-number host `double` within the
+signed 64-bit range can arrive as an integer, so `1.0` passed to `render`
+can print as `1`. Use `JinjaFloat(1.0)` to preserve its type.
+Template float literals, the `float` filter and negative zero retain their
+float representation on both the VM and JavaScript.
+
 ## Input marking
 
 Wrap untrusted values in `JinjaString.user`. They are escaped when rendered; a plain `String` is treated as template text and is not.
