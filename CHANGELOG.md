@@ -1,4 +1,4 @@
-## Unreleased
+## 1.3.3
 
 - Match llama.cpp v1.2.0 float output in templates and `tojson` with shortest round-trip digits. For example, `12345.67` keeps its precision and a float `1.0` keeps its decimal point. `tojson` writes non-finite values as `NaN`, `Infinity` and `-Infinity`, including float keys. Plain output uses `nan`, `inf` and `-inf`.
 
