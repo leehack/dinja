@@ -1250,7 +1250,8 @@ JinjaBoolean _testOrder(
   _requireTestArgument(args);
   final left = args[0];
   final right = args[1];
-  if (_isNumber(left) && _isNumber(right)) {
+  if ((_isNumber(left) && _isNumber(right)) ||
+      (left is JinjaBoolean && right is JinjaBoolean)) {
     return JinjaBoolean(relation(left.asDouble, right.asDouble));
   }
   if ((left.isString && (_isNumber(right) || right.isString)) ||

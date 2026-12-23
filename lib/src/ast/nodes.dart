@@ -1071,12 +1071,15 @@ class BinaryExpression extends Expression {
           final x = l.value;
           final y = r.value;
           if (y == 0) throw Exception('integer division by zero');
-          if (y == -1) return JinjaInteger(-x);
           final quotient = x ~/ y;
           final roundDown = (x < 0) != (y < 0) && x % y != 0;
           return JinjaInteger(roundDown ? quotient - 1 : quotient);
         }
-        return JinjaFloat((l.asDouble / r.asDouble).floorToDouble());
+        final quotient = l.asDouble / r.asDouble;
+        if (l is JinjaBoolean || r is JinjaBoolean) {
+          return JinjaInteger(quotient.floor());
+        }
+        return JinjaFloat(quotient.floorToDouble());
       case '%':
         if (l is JinjaInteger && r is JinjaInteger) {
           final divisor = r.value;
@@ -1087,8 +1090,12 @@ class BinaryExpression extends Expression {
           );
         }
         if (l.isNumeric && r.isNumeric) {
+          final dividend = l.asDouble;
           final divisor = r.asDouble;
-          final remainder = l.asDouble.remainder(divisor);
+          if (l is JinjaBoolean || r is JinjaBoolean) {
+            return JinjaFloat(dividend % divisor);
+          }
+          final remainder = dividend.remainder(divisor);
           if (remainder == 0) {
             return JinjaFloat(divisor.isNegative ? -0.0 : 0.0);
           }

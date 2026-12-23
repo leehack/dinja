@@ -9,11 +9,13 @@ void main() {
     ('7 // -2.0', '-4.0'),
     ('-7 // 2', '-4'),
     ('7 // -2', '-4'),
+    ('0 // -1', '0'),
     ('-0.0 // 2', '-0.0'),
     ('1 // 0.0', 'inf'),
     ('1 // -0.0', '-inf'),
     ('0.0 // 0', 'nan'),
     ('7 % -3', '-2'),
+    ('6 % -3', '0'),
     ('-7 % 3', '2'),
     ('7 % -3.0', '-2.0'),
     ('-7.0 % 3', '2.0'),
@@ -25,8 +27,12 @@ void main() {
     ('1.0 is ne 1', 'False'),
     ('-0.0 is eq 0', 'True'),
     ('2.0 is gt 1', 'True'),
+    ('1 is gt 1', 'False'),
     ('1 is ge 1.0', 'True'),
     ('1 is lt 2.0', 'True'),
+    ("'b' is gt 'a'", 'True'),
+    ("'5' is gt 10", 'True'),
+    ('1 is ge true', 'False'),
     ("10.0 is lt '2'", 'True'),
     ("'2' is greaterthan 10.0", 'True'),
     ('-0.0 < 0', 'False'),
@@ -60,11 +66,37 @@ void main() {
     });
   }
 
+  test('floor division of a host integer zero', () {
+    expect(Template('{{ value // -1 }}').render({'value': 0}), '0');
+  });
+
+  // Preserve dinja's boolean behavior for existing templates.
+  for (final (expression, output) in [
+    ('true is gt false', 'True'),
+    ('true is ge true', 'True'),
+    ("[true, false]|select('gt', false)|list", '[True]'),
+    ('true // 2', '0'),
+    ('2.0 // true', '2'),
+    ('true % -2', '1.0'),
+    ('true % -1', '0.0'),
+    ('2 % false', 'nan'),
+  ]) {
+    test(expression, () {
+      expect(Template('{{ $expression }}').render(), output);
+    });
+  }
+
   test('integer operands outside JavaScript safe integer range', () {
     expect(
       Template('{{ 9007199254740993 // 3 }}').render(),
       '3002399751580331',
     );
     expect(Template('{{ 9007199254740993 % 3 }}').render(), '0');
+    expect(
+      Template(
+        '{{ value // -1 }}',
+      ).render({'value': int.parse('-9223372036854775808')}),
+      '-9223372036854775808',
+    );
   }, testOn: 'vm');
 }
