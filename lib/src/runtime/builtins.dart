@@ -1934,30 +1934,42 @@ JinjaValue _dictsort(List<JinjaValue> args, Map<String, JinjaValue> kwargs) {
   final reverse =
       kwargs['reverse']?.asBool ?? (args.length > 3 ? args[3].asBool : false);
 
-  final entries = v.items.entries.toList();
   final byValue = by == 'value';
-  entries.sort((a, b) {
-    dynamic valA, valB;
-    int cmp;
-    if (byValue) {
-      valA = a.value.toString();
-      valB = b.value.toString();
-    } else {
-      valA = a.key.toString();
-      valB = b.key.toString();
-    }
+  JinjaValue sortField(MapEntry<JinjaValue, JinjaValue> entry) =>
+      byValue ? entry.value : entry.key;
 
-    if (!caseSensitive) {
-      cmp = valA.toString().toLowerCase().compareTo(
-        valB.toString().toLowerCase(),
-      );
-      if (cmp == 0) cmp = valA.toString().compareTo(valB.toString());
-    } else {
-      // Case-sensitive in Jinja2/Python: 'A' < 'a'
-      cmp = valA.toString().compareTo(valB.toString());
-    }
-    return reverse ? -cmp : cmp;
-  });
+  final entries = v.items.entries.toList();
+  // Upstream's mixed string and number comparisons can form a cycle.
+  if (entries.every((entry) {
+    final field = sortField(entry);
+    return field is JinjaInteger || field is JinjaFloat;
+  })) {
+    final indexed = entries.indexed.toList();
+    indexed.sort((a, b) {
+      final fieldA = sortField(a.$2);
+      final fieldB = sortField(b.$2);
+      final num numberA = fieldA is JinjaInteger
+          ? fieldA.value
+          : (fieldA as JinjaFloat).value;
+      final num numberB = fieldB is JinjaInteger
+          ? fieldB.value
+          : (fieldB as JinjaFloat).value;
+      final cmp = numberA == numberB ? 0 : numberA.compareTo(numberB);
+      if (cmp == 0) return a.$1.compareTo(b.$1);
+      return reverse ? -cmp : cmp;
+    });
+    entries.setAll(0, indexed.map((entry) => entry.$2));
+  } else {
+    entries.sort((a, b) {
+      final textA = sortField(a).toString();
+      final textB = sortField(b).toString();
+      final folded = caseSensitive
+          ? 0
+          : textA.toLowerCase().compareTo(textB.toLowerCase());
+      final cmp = folded == 0 ? textA.compareTo(textB) : folded;
+      return reverse ? -cmp : cmp;
+    });
+  }
 
   return JinjaList(
     entries
@@ -2164,7 +2176,15 @@ JinjaValue _testIsSameAs(
   Map<String, JinjaValue> kwargs,
 ) {
   _requireTestArgument(args);
-  return JinjaBoolean(identical(args[0], args[1]) || args[0] == args[1]);
+  final a = args[0];
+  final b = args[1];
+  if (a.isNumeric &&
+      b.isNumeric &&
+      ((a is JinjaBoolean) != (b is JinjaBoolean) ||
+          (a is JinjaFloat) != (b is JinjaFloat))) {
+    return const JinjaBoolean(false);
+  }
+  return JinjaBoolean(identical(a, b) || a == b);
 }
 
 JinjaValue _testIsCallable(
