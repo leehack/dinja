@@ -1237,6 +1237,10 @@ bool _isNumber(JinjaValue value) =>
     value is JinjaInteger || value is JinjaFloat;
 
 bool _testValuesEqual(JinjaValue left, JinjaValue right) {
+  if ((left is JinjaBoolean && _isNumber(right)) ||
+      (right is JinjaBoolean && _isNumber(left))) {
+    return left == right;
+  }
   if (_isNumber(left) && _isNumber(right)) {
     return left.asDouble == right.asDouble;
   }

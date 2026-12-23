@@ -1,3 +1,7 @@
+## Unreleased
+
+- Match llama.cpp when `eq`, `equalto`, and `ne` compare booleans with numbers, including in `select` and `reject`. For example, `true is eq 1` and `false is eq 0.0` now return true.
+
 ## 1.3.4
 
 - Match llama.cpp v1.2.0 for mixed numeric comparisons, floor division, and signed modulo. String ordering tests compare text, so `'b' is gt 'a'` and `'5' is gt 10` are true. `is gt`, `ge`, `lt` and their aliases are now false between a boolean and a number, as in llama.cpp; ordering two booleans is unchanged. Float floor division by zero returns `inf`, `-inf`, or `nan`. The `float` filter accepts `inf` and `nan`, and `abs` preserves negative zero.
