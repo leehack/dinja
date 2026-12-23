@@ -37,6 +37,20 @@ void main() {
     );
   });
 
+  test('keeps insertion order for ties in long lists', () {
+    final values = {for (var i = 0; i < 60; i++) 'k$i': i % 3};
+    final expected = [
+      for (var value = 0; value < 3; value++)
+        for (var i = value; i < 60; i += 3) 'k$i',
+    ];
+    expect(
+      Template(
+        "{% for key, _ in d | dictsort(by='value') %}{{ key }} {% endfor %}",
+      ).render({'d': values}).trim(),
+      expected.join(' '),
+    );
+  });
+
   test('preserves case options and text ordering for nonnumeric keys', () {
     const strings = "{'a': 1, 'B': 2, 'b': 3, 'A': 4}";
     expect(sortEntries(strings), 'A=4;a=1;B=2;b=3;');
