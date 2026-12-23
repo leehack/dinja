@@ -18,18 +18,20 @@ void main() {
       expect(output, contains('Hi'));
     });
 
-    test('Renders ByteDance Seed', () {
+    test('Renders ByteDance Seed with a 512-token thinking budget', () {
       final templateName = 'ByteDance-Seed-OSS.jinja';
       final source = File(
         'test/fixtures/templates/$templateName',
       ).readAsStringSync();
       final template = Template(source);
       final output = template.render({
+        'thinking_budget': 512,
         'messages': [
           {'role': 'user', 'content': 'Hi'},
         ],
       });
       expect(output, contains('Hi'));
+      expect(output, contains('every 128 tokens'));
     });
 
     test('Renders Granite 3.3 with tools and documents', () {
