@@ -2155,7 +2155,15 @@ JinjaValue _testIsSameAs(
   Map<String, JinjaValue> kwargs,
 ) {
   _requireTestArgument(args);
-  return JinjaBoolean(identical(args[0], args[1]) || args[0] == args[1]);
+  final a = args[0];
+  final b = args[1];
+  if (a.isNumeric &&
+      b.isNumeric &&
+      ((a is JinjaBoolean) != (b is JinjaBoolean) ||
+          (a is JinjaFloat) != (b is JinjaFloat))) {
+    return const JinjaBoolean(false);
+  }
+  return JinjaBoolean(identical(a, b) || a == b);
 }
 
 JinjaValue _testIsCallable(

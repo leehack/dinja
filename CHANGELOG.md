@@ -1,6 +1,7 @@
 ## Unreleased
 
 - Sort integer and float keys or values numerically in `dictsort` when all compared entries are numbers. Seed-OSS now reflects every 128 tokens with a thinking budget of 512.
+- Keep booleans, integers, and floats distinct in `sameas` so IFM-K2-Horizon renders numeric schema fields as numbers.
 
 ## 1.3.3
 
