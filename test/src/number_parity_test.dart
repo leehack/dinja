@@ -30,6 +30,7 @@ void main() {
     ('1 is gt 1', 'False'),
     ('1 is ge 1.0', 'True'),
     ('1 is lt 2.0', 'True'),
+    ('1 is lt 1', 'False'),
     ("'b' is gt 'a'", 'True'),
     ("'5' is gt 10", 'True'),
     ('1 is ge true', 'False'),
