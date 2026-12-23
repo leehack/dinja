@@ -1,3 +1,7 @@
+## Unreleased
+
+- Match llama.cpp v1.2.0 for mixed numeric comparisons, floor division, and signed modulo. String ordering tests compare text, so `'b' is gt 'a'` and `'5' is gt 10` are true. `is gt`, `ge`, `lt` and their aliases are now false between a boolean and a number, as in llama.cpp; ordering two booleans is unchanged. Float floor division by zero returns `inf`, `-inf`, or `nan`. The `float` filter accepts `inf` and `nan`, and `abs` preserves negative zero.
+
 ## 1.3.3
 
 - Match llama.cpp v1.2.0 float output in templates and `tojson` with shortest round-trip digits. For example, `12345.67` keeps its precision and a float `1.0` keeps its decimal point. `tojson` writes non-finite values as `NaN`, `Infinity` and `-Infinity`, including float keys. Plain output uses `nan`, `inf` and `-inf`.
