@@ -70,4 +70,9 @@ void main() {
       });
     }
   }
+
+  test('string and container equality tests keep their behavior', () {
+    expect(Template("{{ true is eq('True') }}").render(), 'True');
+    expect(Template('{{ [true] is eq([1]) }}').render(), 'False');
+  });
 }
