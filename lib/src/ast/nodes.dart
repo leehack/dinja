@@ -1067,14 +1067,34 @@ class BinaryExpression extends Expression {
           l.asDouble / r.asDouble,
         ); // Always float division in Jinja
       case '//':
-        return JinjaInteger((l.asDouble / r.asDouble).floor()); // Floor div
+        if (l is JinjaInteger && r is JinjaInteger) {
+          final x = l.value;
+          final y = r.value;
+          if (y == 0) throw Exception('integer division by zero');
+          if (y == -1) return JinjaInteger(-x);
+          final quotient = x ~/ y;
+          final roundDown = (x < 0) != (y < 0) && x % y != 0;
+          return JinjaInteger(roundDown ? quotient - 1 : quotient);
+        }
+        return JinjaFloat((l.asDouble / r.asDouble).floorToDouble());
       case '%':
+        if (l is JinjaInteger && r is JinjaInteger) {
+          final divisor = r.value;
+          if (divisor == 0) throw Exception('integer modulo by zero');
+          final remainder = l.value % divisor;
+          return JinjaInteger(
+            divisor < 0 && remainder != 0 ? remainder + divisor : remainder,
+          );
+        }
         if (l.isNumeric && r.isNumeric) {
-          final res = l.asDouble % r.asDouble;
-          if (l is JinjaInteger && r is JinjaInteger) {
-            return JinjaInteger(res.toInt());
+          final divisor = r.asDouble;
+          final remainder = l.asDouble.remainder(divisor);
+          if (remainder == 0) {
+            return JinjaFloat(divisor.isNegative ? -0.0 : 0.0);
           }
-          return JinjaFloat(res);
+          return JinjaFloat(
+            (remainder < 0) != (divisor < 0) ? remainder + divisor : remainder,
+          );
         }
         throw Exception('Invalid operand types for %');
       case '**':
@@ -1139,7 +1159,10 @@ class BinaryExpression extends Expression {
 
   double _compare(JinjaValue a, JinjaValue b) {
     if (a.isNumeric && b.isNumeric) {
-      return a.asDouble.compareTo(b.asDouble).toDouble();
+      final left = a.asDouble;
+      final right = b.asDouble;
+      if (left.isNaN || right.isNaN) return double.nan;
+      return left == right ? 0 : left.compareTo(right).toDouble();
     }
     if (a.isString && b.isString) {
       return a.toString().compareTo(b.toString()).toDouble();

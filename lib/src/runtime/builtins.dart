@@ -535,7 +535,16 @@ JinjaValue _float(List<JinjaValue> args, Map<String, JinjaValue> kwargs) {
   if (args.isEmpty) return const JinjaFloat(0.0);
   final v = args[0];
   try {
-    if (v is JinjaStringValue) return JinjaFloat(double.parse(v.toString()));
+    if (v is JinjaStringValue) {
+      final text = v.toString();
+      final value = switch (text.trim().toLowerCase()) {
+        'inf' || '+inf' || 'infinity' || '+infinity' => double.infinity,
+        '-inf' || '-infinity' => double.negativeInfinity,
+        'nan' || '+nan' || '-nan' => double.nan,
+        _ => double.parse(text),
+      };
+      return JinjaFloat(value);
+    }
     if (v is JinjaInteger) return JinjaFloat(v.value.toDouble());
     if (v is JinjaBoolean) return JinjaFloat(v.value ? 1.0 : 0.0);
     if (v is JinjaFloat) return v;
@@ -682,7 +691,7 @@ JinjaValue _abs(List<JinjaValue> args, Map<String, JinjaValue> kwargs) {
   if (args.isEmpty) return const JinjaInteger(0);
   final v = args[0];
   if (v is JinjaInteger) return JinjaInteger(v.value.abs());
-  if (v is JinjaFloat) return JinjaFloat(v.value.abs());
+  if (v is JinjaFloat) return v.value < 0 ? JinjaFloat(-v.value) : v;
   return const JinjaInteger(0);
 }
 
@@ -1203,7 +1212,7 @@ JinjaValue _testIsEqualTo(
   Map<String, JinjaValue> kwargs,
 ) {
   _requireTestArgument(args);
-  return JinjaBoolean(args[0].toString() == args[1].toString());
+  return JinjaBoolean(_testValuesEqual(args[0], args[1]));
 }
 
 JinjaValue _testIsIequalTo(
@@ -1221,41 +1230,52 @@ JinjaValue _testIsNotEqualTo(
   Map<String, JinjaValue> kwargs,
 ) {
   _requireTestArgument(args);
-  return JinjaBoolean(args[0].toString() != args[1].toString());
+  return JinjaBoolean(!_testValuesEqual(args[0], args[1]));
+}
+
+bool _isNumber(JinjaValue value) =>
+    value is JinjaInteger || value is JinjaFloat;
+
+bool _testValuesEqual(JinjaValue left, JinjaValue right) {
+  if (_isNumber(left) && _isNumber(right)) {
+    return left.asDouble == right.asDouble;
+  }
+  return left.toString() == right.toString();
+}
+
+JinjaBoolean _testOrder(
+  List<JinjaValue> args,
+  bool Function(num, num) relation,
+) {
+  _requireTestArgument(args);
+  final left = args[0];
+  final right = args[1];
+  if (_isNumber(left) && _isNumber(right)) {
+    return JinjaBoolean(relation(left.asDouble, right.asDouble));
+  }
+  if ((left.isString && (_isNumber(right) || right.isString)) ||
+      (_isNumber(left) && right.isString)) {
+    return JinjaBoolean(
+      relation(left.toString().compareTo(right.toString()), 0),
+    );
+  }
+  return const JinjaBoolean(false);
 }
 
 JinjaValue _testIsGreaterThan(
   List<JinjaValue> args,
   Map<String, JinjaValue> kwargs,
-) {
-  _requireTestArgument(args);
-  if (args[0].isNumeric && args[1].isNumeric) {
-    return JinjaBoolean(args[0].asDouble > args[1].asDouble);
-  }
-  return const JinjaBoolean(false);
-}
+) => _testOrder(args, (left, right) => left > right);
 
 JinjaValue _testIsGreaterThanOrEqual(
   List<JinjaValue> args,
   Map<String, JinjaValue> kwargs,
-) {
-  _requireTestArgument(args);
-  if (args[0].isNumeric && args[1].isNumeric) {
-    return JinjaBoolean(args[0].asDouble >= args[1].asDouble);
-  }
-  return const JinjaBoolean(false);
-}
+) => _testOrder(args, (left, right) => left >= right);
 
 JinjaValue _testIsLessThan(
   List<JinjaValue> args,
   Map<String, JinjaValue> kwargs,
-) {
-  _requireTestArgument(args);
-  if (args[0].isNumeric && args[1].isNumeric) {
-    return JinjaBoolean(args[0].asDouble < args[1].asDouble);
-  }
-  return const JinjaBoolean(false);
-}
+) => _testOrder(args, (left, right) => left < right);
 
 JinjaValue _testIsLessThanOrEqual(
   List<JinjaValue> args,

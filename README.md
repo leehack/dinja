@@ -99,7 +99,10 @@ When Dart compiles to JavaScript, a whole-number host `double` within the
 signed 64-bit range can arrive as an integer, so `1.0` passed to `render`
 can print as `1`. Use `JinjaFloat(1.0)` to preserve its type.
 Template float literals, the `float` filter and negative zero retain their
-float representation on both the VM and JavaScript.
+float representation on both the VM and JavaScript. JavaScript also
+rounds integers outside its safe range (±(2⁵³ − 1)), including computed
+results. For example, `2 ** 64` prints `18446744073709552000` when compiled
+to JavaScript. Integer arithmetic beyond that range can differ from the VM.
 
 ## Input marking
 
